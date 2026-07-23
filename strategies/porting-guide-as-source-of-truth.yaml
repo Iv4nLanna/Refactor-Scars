@@ -1,0 +1,32 @@
+id: porting-guide-as-source-of-truth
+title: Porting guide as source of truth
+version: v1
+category: workflow_orchestration
+phase: [prep]
+scale_context: [whole_codebase, massive_parallel_migration]
+symptom: >
+  Cada agente/sessão toma decisões de mapeamento ligeiramente diferentes
+  (tipos, nomes, tratamento de erros), e o codebase portado fica inconsistente.
+  Discussões de arquitetura são refeitas do zero a cada arquivo.
+trigger_context:
+  - A migração vai envolver mais de uma sessão ou mais de um agente
+  - Há decisões de mapeamento não-triviais entre origem e destino
+mitigation: >
+  Antes de qualquer código, rodar uma sessão longa de planejamento com o modelo
+  mais capaz e serializar o resultado num único arquivo (ex: PORTING.md):
+  mapeamento de tipos, equivalências de API, padrões proibidos, convenções de
+  anotação. Esse arquivo vira input compartilhado e obrigatório de todos os
+  agentes downstream. Toda mudança de rumo se registra ali, não na cabeça de um agente.
+before_after:
+  before: |
+    Dispara 64 agentes, cada um com o prompt "porte este arquivo de Zig para Rust".
+    → cada um decide sozinho como mapear error unions, alocadores, etc. Resultado divergente.
+  after: |
+    Primeiro: uma sessão de prep gera PORTING.md com "Zig error union → Result<T, E> com
+    este enum de erro", "alocador X → este pattern", "PROIBIDO: async fn".
+    Depois: todo agente recebe "leia PORTING.md e siga-o à risca; desvios exigem PORT NOTE".
+related: [explicit-import-and-dependency-banlist, port-note-annotation-convention]
+source:
+  project: Bun (Zig → Rust)
+  type: massive_parallel_migration
+  url: https://newsletter.pragmaticengineer.com/

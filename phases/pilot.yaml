@@ -1,0 +1,14 @@
+id: pilot
+name: Pilot
+goal: >
+  Validar o workflow completo de port em 3–5 arquivos representativos antes de
+  escalar, para que erros sistêmicos apareçam em escala pequena e barata.
+typical_duration: 0.5–1 dia
+exit_criteria:
+  - 3–5 arquivos representativos portados, compilando e com testes passando
+  - O loop fixer + 2 reviewers adversariais rodou de ponta a ponta pelo menos uma vez
+  - Ajustes no PORTING.md decorrentes do pilot já commitados
+  - Estimativa de custo/tempo por arquivo extrapolada e registrada em budget.md
+checkpoints:
+  - Humano compara os arquivos-piloto portados com os originais e confirma que a
+    semântica se manteve antes de autorizar a escala para o codebase inteiro

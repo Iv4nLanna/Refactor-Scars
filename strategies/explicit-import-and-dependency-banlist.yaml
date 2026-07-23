@@ -1,0 +1,31 @@
+id: explicit-import-and-dependency-banlist
+title: Explicit import and dependency banlist
+version: v1
+category: cross_language_api_hallucination
+phase: [prep, parallel_execution]
+scale_context: [module, whole_codebase, massive_parallel_migration]
+symptom: >
+  O agente alcança o resultado com a dependência ou o idioma "óbvio" da
+  linguagem de destino, mas que viola a arquitetura do projeto — ex: usa async
+  num projeto que controla seu próprio event loop, ou std::fs num projeto que
+  faz seus próprios syscalls.
+trigger_context:
+  - O projeto de destino tem restrições arquiteturais que contrariam o idioma padrão da linguagem
+  - Há dependências ou construções da linguagem que "funcionam" mas não devem ser usadas
+mitigation: >
+  Escrever no guia de port uma banlist explícita de dependências e construções
+  idiomáticas proibidas, com o motivo de cada uma. Repetir a banlist no prompt
+  de cada agente de execução — não confiar em que o modelo "lembre" da arquitetura.
+before_after:
+  before: |
+    "Porte este I/O de Zig para Rust." → agente usa tokio + async fn + std::fs,
+    tudo idiomático em Rust, tudo incompatível com o event loop próprio do Bun.
+  after: |
+    "Porte este I/O. PROIBIDO: tokio, async fn, std::fs, std::net. O projeto tem
+    event loop e syscalls próprios — use as APIs internas em src/io/. Qualquer uso
+    de async precisa de aprovação humana e PORT NOTE."
+related: [porting-guide-as-source-of-truth]
+source:
+  project: Bun (Zig → Rust)
+  type: massive_parallel_migration
+  url: https://newsletter.pragmaticengineer.com/

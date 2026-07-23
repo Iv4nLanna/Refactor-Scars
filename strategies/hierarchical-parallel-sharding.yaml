@@ -1,0 +1,29 @@
+id: hierarchical-parallel-sharding
+title: Hierarchical parallel sharding
+version: v1
+category: parallel_agent_coordination
+phase: [parallel_execution]
+scale_context: [massive_parallel_migration]
+symptom: >
+  Muitos agentes soltos num pool plano colidem: contenção no working tree,
+  coordenação impossível de supervisionar, falhas difíceis de isolar a um agente.
+trigger_context:
+  - Dezenas de agentes ou mais rodando em paralelo
+  - Um pool plano já foi tentado e gerou colisões/caos
+mitigation: >
+  Particionar o paralelismo de forma hierárquica em vez de plana: agrupar agentes
+  em shards, cada shard com seu próprio escopo isolado (idealmente uma worktree),
+  e um número gerenciável de agentes por shard. A hierarquia dá pontos naturais
+  de checkpoint (por shard) e limita o raio de explosão de qualquer falha.
+before_after:
+  before: |
+    64 agentes soltos apontando para o mesmo repositório. Colisões de working tree,
+    impossível dizer qual agente causou qual regressão.
+  after: |
+    4 worktrees × 16 agentes cada = 64, mas hierárquico. Cada worktree é um shard
+    revisável isoladamente; falha num shard não contamina os outros três.
+related: [worktree-isolation-as-sandbox]
+source:
+  project: Bun (Zig → Rust)
+  type: massive_parallel_migration
+  url: https://newsletter.pragmaticengineer.com/

@@ -1,0 +1,31 @@
+id: git-operation-banlist-for-parallel-agents
+title: Git operation banlist for parallel agents
+version: v1
+category: parallel_agent_coordination
+phase: [parallel_execution]
+scale_context: [massive_parallel_migration]
+symptom: >
+  Múltiplos agentes trabalhando no mesmo repositório se sobrescrevem. Um agente
+  roda `git stash` ou `git reset` e apaga trabalho não-commitado de outro agente
+  que estava editando arquivos diferentes no mesmo working tree.
+trigger_context:
+  - Mais de um agente compartilha o mesmo working tree
+  - Agentes têm permissão de rodar comandos git arbitrários
+mitigation: >
+  Proibir explicitamente qualquer git que toque estado compartilhado: `git stash`,
+  `git reset`, `git checkout .`, `git clean`, rebase. Permitir apenas
+  `git add <arquivos-específicos>` e `git commit` desses arquivos. Nunca
+  `git add -A` / `git add .`.
+before_after:
+  before: |
+    Instrução: "Porte src/parser/*.zig e commite quando terminar."
+    → agente roda `git stash` pra limpar antes de commitar e apaga o trabalho de outro agente.
+  after: |
+    Instrução: "Porte src/parser/*.zig. Ao terminar rode APENAS
+    `git add src/parser/lexer.rs src/parser/ast.rs && git commit -m '...'`.
+    PROIBIDO: git stash, git reset, git checkout, git clean, git add -A."
+related: [worktree-isolation-as-sandbox]
+source:
+  project: Bun (Zig → Rust)
+  type: massive_parallel_migration
+  url: https://newsletter.pragmaticengineer.com/

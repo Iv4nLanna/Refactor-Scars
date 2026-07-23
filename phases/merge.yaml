@@ -1,0 +1,14 @@
+id: merge
+name: Merge
+goal: >
+  Integrar o trabalho portado na linha principal de forma controlada, com o
+  histórico e as decisões preservados para quem mantiver o código depois.
+typical_duration: 0.5–1 dia
+exit_criteria:
+  - Branches/worktrees de agentes integradas na main sem conflitos pendentes
+  - decisions.md consolidado e referenciado no PR/commit de merge
+  - Consumo final reportado contra budget.md
+  - PORTING.md arquivado no repositório para referência futura
+checkpoints:
+  - Humano aprova o merge final na main (é o último ponto barato de reverter
+    antes do código virar histórico compartilhado)

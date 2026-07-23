@@ -1,0 +1,30 @@
+id: pilot-before-full-migration
+title: Pilot before full migration
+version: v1
+category: workflow_orchestration
+phase: [pilot]
+scale_context: [whole_codebase, massive_parallel_migration]
+symptom: >
+  Um erro sistêmico no workflow (prompt ruim, banlist incompleta, mapeamento
+  errado) só é descoberto depois de centenas de arquivos portados, exigindo
+  retrabalho massivo.
+trigger_context:
+  - A migração vai escalar para dezenas/centenas/milhares de arquivos
+  - O workflow ainda não foi validado de ponta a ponta
+mitigation: >
+  Rodar o workflow completo (port + compile + review adversarial) em 3–5
+  arquivos representativos — escolhidos por cobrirem os padrões mais comuns e os
+  mais espinhosos — antes de escalar. Ajustar PORTING.md e prompts com o que o
+  pilot revelar, e só então liberar a escala.
+before_after:
+  before: |
+    Dispara a migração inteira de uma vez. No dia 3 percebe que o mapeamento de
+    error handling estava errado em todos os 400 arquivos já portados.
+  after: |
+    Porta 5 arquivos representativos primeiro. O pilot revela o erro de error
+    handling em escala de 5 arquivos; corrige o PORTING.md; só então escala.
+related: [porting-guide-as-source-of-truth]
+source:
+  project: Bun (Zig → Rust)
+  type: massive_parallel_migration
+  url: https://newsletter.pragmaticengineer.com/

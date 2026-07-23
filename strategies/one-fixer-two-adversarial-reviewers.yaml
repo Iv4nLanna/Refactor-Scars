@@ -1,0 +1,31 @@
+id: one-fixer-two-adversarial-reviewers
+title: One fixer, two adversarial reviewers
+version: v1
+category: silent_semantic_drift
+phase: [parallel_execution, compile_fix]
+scale_context: [module, whole_codebase, massive_parallel_migration]
+symptom: >
+  Código gerado por um agente compila e parece correto, mas mudou a semântica de
+  forma sutil. A mesma sessão que gerou o código está enviesada a aprová-lo — não
+  enxerga o próprio erro.
+trigger_context:
+  - Mudanças não-triviais que alteram lógica, não só sintaxe
+  - Custo de um bug silencioso passar é alto
+mitigation: >
+  Toda mudança passa por duas sessões de revisão adversarial independentes da que
+  gerou o código, antes de ser aplicada. Cada reviewer recebe a tarefa de "encontrar
+  onde isto diverge do original", não de "aprovar". Sessões separadas evitam o viés
+  de auto-aprovação. Duas (não uma) porque reviewers independentes erram de formas
+  diferentes.
+before_after:
+  before: |
+    O mesmo agente que portou a função também confirma "está correto" e commita.
+    Um off-by-one na conversão de índices passa despercebido.
+  after: |
+    Agente A porta. Sessões B e C, independentes, recebem original + port e o prompt
+    "aponte qualquer divergência de comportamento". B pega o off-by-one; só então aplica.
+related: [port-note-annotation-convention]
+source:
+  project: Bun (Zig → Rust)
+  type: massive_parallel_migration
+  url: https://newsletter.pragmaticengineer.com/

@@ -1,0 +1,31 @@
+id: worktree-isolation-as-sandbox
+title: Worktree isolation as sandbox
+version: v1
+category: parallel_agent_coordination
+phase: [parallel_execution]
+scale_context: [massive_parallel_migration]
+symptom: >
+  Mesmo com uma banlist de git por convenção, agentes ainda conseguem corromper
+  estado compartilhado por engano (um comando não previsto, um script que faz
+  checkout). A convenção depende de todo agente obedecer sempre.
+trigger_context:
+  - Paralelismo alto o suficiente para que a garantia por convenção seja frágil
+  - Há espaço em disco para múltiplas cópias do repositório
+mitigation: >
+  Isolar cada shard de agentes numa git worktree separada. Cada worktree é um
+  working tree independente, então operações de um shard não podem tocar o estado
+  de outro — é uma mitigação estrutural, não por convenção, para o mesmo problema
+  que a banlist de git resolve por regra. Nota: só viável se o repositório couber
+  múltiplas vezes no disco.
+before_after:
+  before: |
+    64 agentes num único working tree, todos disciplinados a só commitar seus arquivos.
+    Um script auxiliar roda `git checkout .` e apaga trabalho de 20 agentes.
+  after: |
+    4 worktrees (`git worktree add ../shard-1`, ...), 16 agentes por worktree.
+    Um comando destrutivo em um shard afeta só aquela worktree; os outros 3 seguem intactos.
+related: [git-operation-banlist-for-parallel-agents, hierarchical-parallel-sharding]
+source:
+  project: Bun (Zig → Rust)
+  type: massive_parallel_migration
+  url: https://newsletter.pragmaticengineer.com/

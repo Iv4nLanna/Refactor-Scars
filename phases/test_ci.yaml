@@ -1,0 +1,13 @@
+id: test_ci
+name: CI testing
+goal: >
+  Validar o port no ambiente de CI (plataformas, arquiteturas e flags que a
+  máquina local não cobre) até o pipeline ficar verde de forma estável.
+typical_duration: 0.5–2 dias
+exit_criteria:
+  - Pipeline de CI verde em todas as plataformas-alvo
+  - Flakiness triada — nenhum teste marcado como flaky sem justificativa em decisions.md
+  - Diferenças de comportamento específicas de plataforma documentadas
+checkpoints:
+  - Humano revisa qualquer teste que foi desabilitado/skipado para o CI passar,
+    antes de considerar a fase concluída

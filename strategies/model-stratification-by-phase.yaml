@@ -1,0 +1,38 @@
+id: model-stratification-by-phase
+title: Model stratification by phase
+version: v1
+category: cost_management
+phase: [prep, pilot, parallel_execution, compile_fix, test_local, test_ci, merge]
+scale_context: [whole_codebase, massive_parallel_migration]
+symptom: >
+  Usar o modelo mais capaz (e caro) para tudo estoura o orçamento numa migração
+  grande; usar o mais barato para tudo degrada o planejamento e deixa passar drift
+  semântico onde ele importa.
+trigger_context:
+  - Migração grande o suficiente para o custo de modelo ser material
+  - As fases têm exigências cognitivas diferentes (planejar vs. traduzir repetitivo)
+mitigation: >
+  Estratificar o modelo por fase: o mais capaz onde o custo de um erro é alto e o
+  volume é baixo (planejamento, decisões de arquitetura), os mais baratos onde o
+  trabalho é repetitivo e verificável (codificação em massa, primeira passada de
+  review). Registrar a escolha por fase em decisions.md. Reduz custo drasticamente
+  sem perder qualidade nas fases que importam.
+phase_notes:
+  prep: Modelo mais capaz. É aqui que se decide a arquitetura do port inteiro; um erro aqui se multiplica por milhares de arquivos.
+  pilot: Modelo mais capaz ainda, para calibrar bem o workflow antes de escalar.
+  parallel_execution: Modelo barato para a codificação em massa; modelo capaz reservado só para os módulos mais espinhosos.
+  compile_fix: Modelo barato — erros de compilação são verificáveis pelo próprio compilador.
+  test_local: Barato para rodar/consertar; capaz para investigar drift semântico suspeito.
+  test_ci: Barato — o CI é a fonte de verdade, o agente só reage a ele.
+  merge: Capaz para a consolidação final e o resumo de decisões, que exige visão do todo.
+before_after:
+  before: |
+    Modelo top em todos os 64 agentes por 11 dias. Conta de API absurda; a maior parte
+    do gasto foi em tradução repetitiva que um modelo barato faria igual.
+  after: |
+    Modelo top na prep e no pilot; modelo barato nos 64 agentes de execução e na
+    primeira passada de review. Custo cai muito, qualidade do plano intacta.
+source:
+  project: Bun (Zig → Rust)
+  type: massive_parallel_migration
+  url: https://newsletter.pragmaticengineer.com/

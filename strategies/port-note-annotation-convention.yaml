@@ -1,0 +1,31 @@
+id: port-note-annotation-convention
+title: PORT NOTE annotation convention
+version: v1
+category: silent_semantic_drift
+phase: [parallel_execution]
+scale_context: [single_file, module, whole_codebase, massive_parallel_migration]
+symptom: >
+  Um reviewer não consegue distinguir código que foi deliberadamente reshapado por
+  diferença de paradigma entre as linguagens de um erro de port. Escolhas corretas
+  parecem bugs; bugs parecem escolhas.
+trigger_context:
+  - Diferenças de paradigma entre origem e destino forçam reescrever lógica em vez de traduzir
+  - Há uma etapa de review humano ou por outro agente
+mitigation: >
+  Padronizar uma tag de anotação (ex: `// PORT NOTE:`) que todo agente usa para
+  marcar código deliberadamente reshapado, explicando por que diverge do original.
+  O reviewer trata PORT NOTE como "escolha consciente, avalie o raciocínio" e a
+  ausência de nota num trecho divergente como suspeita de erro.
+before_after:
+  before: |
+    O port troca recursão por loop explícito (Rust não gosta de recursão profunda).
+    Reviewer vê a divergência, acha que é erro, "conserta" de volta pra recursão e estoura a stack.
+  after: |
+    `// PORT NOTE: original era recursivo; Rust estoura a stack em inputs profundos,
+    reescrito como loop explícito com stack manual.`
+    Reviewer entende a intenção e valida o loop em vez de revertê-lo.
+related: [one-fixer-two-adversarial-reviewers, porting-guide-as-source-of-truth]
+source:
+  project: Bun (Zig → Rust)
+  type: massive_parallel_migration
+  url: https://newsletter.pragmaticengineer.com/

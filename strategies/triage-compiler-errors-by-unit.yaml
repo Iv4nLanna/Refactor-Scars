@@ -1,0 +1,29 @@
+id: triage-compiler-errors-by-unit
+title: Triage compiler errors by unit
+version: v1
+category: workflow_orchestration
+phase: [compile_fix]
+scale_context: [whole_codebase, massive_parallel_migration]
+symptom: >
+  Pós-migração aparecem milhares de erros de compilação. Tratados como lista plana,
+  o agente conserta um erro que reaparece em outros 200, persegue erros em cascata e
+  não converge.
+trigger_context:
+  - Volume grande de erros de compilação após o port
+  - Erros se propagam entre arquivos (um tipo errado gera erros em todos os usos)
+mitigation: >
+  Agrupar os erros por unidade de compilação (crate/módulo/pacote) e resolver uma
+  unidade por vez, de baixo para cima na árvore de dependências. Consertar a raiz de
+  uma unidade elimina de uma vez os erros em cascata que ela causava, em vez de tratar
+  cada erro derivado individualmente.
+before_after:
+  before: |
+    `cargo build` cospe 4.000 erros. Agente ataca o primeiro da lista, conserta, roda
+    de novo, ataca o próximo. Cada fix muda a contagem imprevisivelmente; não converge.
+  after: |
+    Agrupa por crate, ordena por dependência. Conserta o crate-base primeiro: os 4.000
+    caem para 900 porque a maioria era cascata de um enum de erro mal mapeado. Repete por crate.
+source:
+  project: Bun (Zig → Rust)
+  type: massive_parallel_migration
+  url: https://newsletter.pragmaticengineer.com/

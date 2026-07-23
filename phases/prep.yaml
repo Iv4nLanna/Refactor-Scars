@@ -1,0 +1,16 @@
+id: prep
+name: Preparation
+goal: >
+  Produzir um guia de port compartilhado e as regras de arquitetura antes de
+  escrever qualquer linha de código, para que todos os agentes downstream
+  partam da mesma fonte de verdade.
+typical_duration: 0.5–1.5 dias (caso Bun; sessão longa de planejamento com o modelo mais capaz)
+exit_criteria:
+  - PORTING.md existe e cobre — mapeamento de tipos, equivalências de API,
+    padrões proibidos e convenções de anotação
+  - Banlist de dependências/idiomas do projeto de destino está escrita e explícita
+  - Modelo de alto nível escolhido e registrado em decisions.md
+  - budget.md preenchido com orçamento por fase
+checkpoints:
+  - Humano lê o PORTING.md inteiro e aprova antes de qualquer código ser gerado
+    (é a decisão mais barata de corrigir aqui e a mais cara de corrigir depois)

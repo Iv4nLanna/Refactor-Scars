@@ -1,0 +1,17 @@
+id: parallel_execution
+name: Parallel execution
+goal: >
+  Escalar o port validado no pilot para o codebase inteiro rodando muitos
+  agentes em paralelo, sem que eles se corrompam ou divirjam da arquitetura.
+typical_duration: 3–6 dias (caso Bun; a fase mais longa)
+exit_criteria:
+  - Todos os módulos-alvo têm uma primeira versão portada e commitada
+  - Nenhum agente ainda em execução ativa
+  - Toda mudança passou pelos dois reviewers adversariais
+  - Anotações PORT NOTE presentes onde houve reshape de paradigma
+checkpoints:
+  - Antes de escalar de N para muitos agentes, humano valida que o sharding
+    hierárquico está isolando o trabalho (nenhum working tree compartilhado
+    entre shards)
+  - Ao fim de cada shard, humano revisa o diff agregado antes de liberar o merge
+    da próxima leva
