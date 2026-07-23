@@ -1,130 +1,105 @@
 # RefactorScars
 
-Catálogo de estratégias de engenharia para refatorações e migrações grandes
-assistidas por IA — entregues ao agente **antes** do erro acontecer, como um
-arquivo de instruções cross-tool (CLAUDE.md, .cursorrules, markdown genérico).
+**A cross-tool catalog of engineering strategies for large AI-assisted refactors and migrations — fed to your coding agent *before* the mistake happens.**
 
-Quando devs usam IA em refatorações grandes, erram de forma previsível e
-recorrente: perda de contexto entre módulos acoplados, alucinação de APIs que
-existem na linguagem de origem mas não na de destino, testes que passam mas
-mudam a semântica em silêncio, agentes paralelos que se sobrescrevem em operações
-git. O RefactorScars captura as mitigações de casos reais e as injeta no contexto
-do agente, filtradas pela fase em que o trabalho está.
+*Um catálogo cross-tool de estratégias de engenharia para refatorações e migrações grandes assistidas por IA — entregues ao agente *antes* do erro acontecer.*
 
-O projeto foi desenhado para **sessões longas ao longo de dias**, não uma sessão
-curta. Ele funciona como um runbook operacional: você para de tarde, volta de
-manhã e retoma sem perder contexto.
+[English](#english) · [Português](#português)
 
-## Arquitetura em uma frase
+---
 
-A fonte da verdade são os dados agnósticos em **`/strategies`** e **`/phases`**.
-Tudo o mais consome esses dados: os adapters de hoje e, no futuro, a suíte de
-eval e o MCP server. Nada de estratégia escrita "para o Claude" ou "para o
-Cursor" — a especificidade de ferramenta vive só nos adapters.
+## English
 
-```
-/strategies/            dados fonte agnósticos (1 YAML por estratégia)
-/phases/                catálogo das 7 fases (1 YAML por fase)
-/adapters/core.py       loader + filtro por fase + renderização (compartilhado)
-/adapters/claude-code/  gera CLAUDE.md + .refactorscars/ inicial
-/adapters/cursor/       gera .cursorrules + .refactorscars/ inicial
-/adapters/generic/      gera refactorscars.md + .refactorscars/ inicial
-/templates/             templates de state.md, decisions.md, budget.md
-```
+### What it is
 
-Extensões futuras (ainda não implementadas), que consumirão **os mesmos**
-`/strategies` e `/phases` sem retrabalho:
+When devs use AI for big refactors, they hit the same failures over and over: lost context between coupled modules, hallucinated APIs that exist in the source language but not the target, tests that pass while silently changing behavior, parallel agents overwriting each other's git state.
 
-- `/eval` — suíte de benchmark que mede, com dados reais, se cada estratégia
-  reduz erros de refatoração. O campo `before_after` de cada estratégia já é
-  escrito para virar caso de teste.
-- `/mcp-server` — instrumentação em tempo real (rodar testes, medir drift
-  semântico, forçar checkpoints).
+RefactorScars captures the mitigations from real cases and injects them into your agent's context — **filtered by the phase you're in**, so the agent only sees what's relevant right now instead of a wall of rules.
 
-## Instalação / gerar o arquivo de instruções
+It's built for **multi-day sessions**, not a single sitting: stop in the afternoon, come back tomorrow, resume without losing context.
 
-Requisito: Python 3 + PyYAML (`pip install pyyaml`).
+### Source of truth
 
-Rode o adapter **dentro do repositório do seu projeto** (não dentro do
-RefactorScars). Ele escreve o arquivo de instruções na raiz do projeto e cria a
-pasta de estado `.refactorscars/`:
+Everything lives in `/strategies` and `/phases` as tool-agnostic YAML. Adapters turn that data into whatever file your tool auto-loads:
+
+| Tool | File it auto-loads | Adapter |
+|---|---|---|
+| Claude Code | `CLAUDE.md` | ✅ |
+| Cursor | `.cursorrules` | ✅ |
+| Any model (paste manually) | `refactorscars.md` | ✅ |
+| Copilot / Codex | `.github/copilot-instructions.md` / `AGENTS.md` | planned |
+
+### Use it
 
 ```bash
-# na raiz do seu projeto
-python /caminho/RefactorScars/adapters/claude-code/generate.py   # → CLAUDE.md
-# ou
-python /caminho/RefactorScars/adapters/cursor/generate.py        # → .cursorrules
-python /caminho/RefactorScars/adapters/generic/generate.py       # → refactorscars.md
+pip install pyyaml
+# from your project root:
+python /path/to/RefactorScars/adapters/claude-code/generate.py   # → CLAUDE.md
 ```
 
-O adapter:
-1. lê a fase atual de `.refactorscars/state.md` (ou assume `prep` se ainda não existe);
-2. filtra as estratégias por essa fase e monta o arquivo de instruções;
-3. cria os templates em `.refactorscars/` se ainda não existirem (**nunca sobrescreve**).
+The adapter reads the current phase from `.refactorscars/state.md` (defaults to `prep`), filters strategies by it, and creates the `.refactorscars/` state folder if missing (never overwrites). **Regenerate whenever you change phase.**
 
-**Regenere o arquivo sempre que mudar de fase** (depois de atualizar o campo
-`phase` no frontmatter do `state.md`).
+### Daily flow
 
-## Fluxo de uso ao longo de dias
+The generated file opens with two rituals:
+- **Open a session:** agent reads `state.md`, reports the phase, what was done last, and the next concrete step — before coding.
+- **Close a session:** agent updates `state.md`, appends new decisions to `decisions.md`, reports spend against `budget.md`.
 
-O `.refactorscars/` na raiz do projeto é mantido pelo próprio agente durante o
-trabalho:
+Each phase has **exit criteria** (when to stop polishing and move on) and **checkpoints** — points where the agent stops and flags `🛑 CHECKPOINT:` for human validation.
 
-- **`state.md`** — arquivo vivo: fase atual e desde quando, resumo da última
-  sessão, pendências, arquivos aguardando revisão manual, progresso na fase. O
-  campo `phase` no frontmatter é o que o adapter usa para filtrar.
-- **`decisions.md`** — log append-only de decisões não-óbvias (data, contexto,
-  decisão, motivo). Evita refazer discussões dias depois.
-- **`budget.md`** — orçamento por fase e consumo reportado ao fim de cada fase.
+### Contributing
 
-Cada sessão tem dois rituais, que o arquivo de instruções gerado já traz no topo:
+One strategy = one YAML in `/strategies/<id>.yaml`. Required fields: `id, title, version, category, phase, scale_context, symptom, trigger_context, mitigation, before_after {before, after}, source`. Keep `mitigation` tool-agnostic and `before_after` concrete enough to reproduce (it becomes a benchmark case later). Run `python adapters/test_core.py` before opening a PR.
 
-- **Abertura:** o agente lê o `state.md`, diz em que fase estamos, o que foi
-  feito antes, o que está pendente e o próximo passo concreto — antes de codar.
-- **Encerramento:** o agente atualiza o `state.md`, registra decisões novas em
-  `decisions.md` e reporta o consumo contra o `budget.md`.
+### Roadmap
 
-Cada fase tem **exit_criteria** (quando parar de "melhorar mais um pouco" e
-avançar) e **checkpoints** — pontos onde o agente deve parar e sinalizar com o
-marcador `🛑 CHECKPOINT:` para validação humana antes de continuar.
+`/strategies` and `/phases` are the stable core. Future `/eval` (measure whether each strategy actually reduces errors) and `/mcp-server` (real-time instrumentation) will consume the same data — no rework.
 
-## Contribuir com novas estratégias
+---
 
-Uma estratégia = um arquivo YAML em `/strategies/<id>.yaml`. PRs adicionam ou
-versionam estratégias; mudanças de comportamento em estratégia existente sobem o
-`version` (v1 → v2) em vez de reescrever silenciosamente.
+## Português
 
-Campos obrigatórios:
+### O que é
 
-| campo | descrição |
-|-------|-----------|
-| `id` | identificador único, kebab-case (= nome do arquivo) |
-| `title` | nome legível |
-| `version` | `v1`, `v2`, ... |
-| `category` | `parallel_agent_coordination`, `cross_language_api_hallucination`, `silent_semantic_drift`, `workflow_orchestration`, `cost_management` |
-| `phase` | lista; valores: `prep`, `pilot`, `parallel_execution`, `compile_fix`, `test_local`, `test_ci`, `merge` |
-| `scale_context` | lista; `single_file`, `module`, `whole_codebase`, `massive_parallel_migration` |
-| `symptom` | o problema concreto observado |
-| `trigger_context` | lista de condições em que a estratégia se aplica |
-| `mitigation` | a estratégia, **agnóstica de ferramenta** (nada de "quando o Claude fizer X") |
-| `before_after` | mapa `{before, after}` — setup/prompt problemático → corrigido. Específico e reproduzível: vira caso de teste no benchmark. |
-| `source` | mapa `{project, type, url}` |
+Quando devs usam IA em refatorações grandes, erram sempre igual: perda de contexto entre módulos acoplados, alucinação de APIs que existem na linguagem de origem mas não na de destino, testes que passam mas mudam a semântica em silêncio, agentes paralelos que se sobrescrevem no git.
 
-Campos opcionais:
+O RefactorScars captura as mitigações de casos reais e as injeta no contexto do agente — **filtradas pela fase em que você está**, pra o agente ver só o que importa agora, não um paredão de regras.
 
-| campo | descrição |
-|-------|-----------|
-| `related` | lista de `id`s de estratégias relacionadas |
-| `phase_notes` | mapa `fase → nota`, quando a estratégia se aplica a várias fases com recomendação diferente em cada |
+Feito pra **sessões de vários dias**, não uma só: você para de tarde, volta amanhã e retoma sem perder contexto.
 
-Uma fase = um arquivo em `/phases/<id>.yaml` com: `id`, `name`, `goal`,
-`typical_duration`, `exit_criteria` (lista), `checkpoints` (lista). A ordem das
-fases é fixa e vive em `adapters/core.py` (`PHASE_ORDER`), não nos YAMLs.
+### Fonte da verdade
 
-Antes de abrir PR de estratégia ou fase nova, rode
-`python adapters/test_core.py` — ele valida os campos obrigatórios e as fases de
-todos os YAMLs (pega, entre outros, erro de sintaxe YAML).
+Tudo vive em `/strategies` e `/phases` como YAML agnóstico de ferramenta. Os adapters transformam esses dados no arquivo que cada ferramenta carrega sozinha:
 
-Regra de ouro do PR: mantenha `mitigation` agnóstica de ferramenta e
-`before_after` concreto o bastante para alguém reproduzir. Estratégia vaga não
-serve nem ao agente nem ao futuro benchmark.
+| Ferramenta | Arquivo que ela auto-carrega | Adapter |
+|---|---|---|
+| Claude Code | `CLAUDE.md` | ✅ |
+| Cursor | `.cursorrules` | ✅ |
+| Qualquer modelo (colar na mão) | `refactorscars.md` | ✅ |
+| Copilot / Codex | `.github/copilot-instructions.md` / `AGENTS.md` | planejado |
+
+### Como usar
+
+```bash
+pip install pyyaml
+# na raiz do seu projeto:
+python /caminho/RefactorScars/adapters/claude-code/generate.py   # → CLAUDE.md
+```
+
+O adapter lê a fase atual de `.refactorscars/state.md` (padrão `prep`), filtra as estratégias por ela e cria a pasta de estado `.refactorscars/` se não existir (nunca sobrescreve). **Regenere sempre que mudar de fase.**
+
+### Fluxo diário
+
+O arquivo gerado abre com dois rituais:
+- **Abrir sessão:** o agente lê o `state.md`, diz a fase, o que foi feito antes e o próximo passo concreto — antes de codar.
+- **Fechar sessão:** o agente atualiza o `state.md`, registra decisões novas em `decisions.md` e reporta o consumo contra o `budget.md`.
+
+Cada fase tem **critérios de saída** (quando parar de "melhorar mais um pouco" e avançar) e **checkpoints** — pontos onde o agente para e sinaliza `🛑 CHECKPOINT:` pra validação humana.
+
+### Contribuir
+
+Uma estratégia = um YAML em `/strategies/<id>.yaml`. Campos obrigatórios: `id, title, version, category, phase, scale_context, symptom, trigger_context, mitigation, before_after {before, after}, source`. Mantenha `mitigation` agnóstica de ferramenta e `before_after` concreto o bastante pra reproduzir (vira caso de benchmark depois). Rode `python adapters/test_core.py` antes de abrir PR.
+
+### Roadmap
+
+`/strategies` e `/phases` são o núcleo estável. No futuro, `/eval` (medir se cada estratégia realmente reduz erros) e `/mcp-server` (instrumentação em tempo real) vão consumir os mesmos dados — sem retrabalho.
